@@ -16,7 +16,7 @@ label.chk{display:inline-flex;gap:6px;align-items:center;margin:4px 10px 4px 0}.
 </style></head><body><main>
 <h1>Panel de pedidos · Jhoa's</h1>
 <div id="login" class="card"><p>Contraseña de administrador</p>
-<div class="row"><input id="pw" type="password" class="grow" autocomplete="current-password"><button id="go">Entrar</button></div><p class="err" id="lerr"></p></div>
+<div class="row"><input id="pw" type="password" class="grow" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"><label class="chk" style="margin:0 0 0 8px"><input type="checkbox" id="showpw" style="width:auto;min-height:0"> Ver</label><button id="go">Entrar</button></div><p class="err" id="lerr"></p></div>
 <div id="app" hidden>
 <div class="row"><button class="ghost" id="reload">Actualizar</button><button class="ghost" id="csv">Descargar CSV (Excel)</button><button class="ghost" id="out">Salir</button></div>
 <div class="row tabs"><button data-tab="t-ped">Pedidos</button><button class="ghost" data-tab="t-prod">Productos y precios</button><button class="ghost" data-tab="t-img">Fotos</button><button class="ghost" data-tab="t-txt">Textos</button><button class="ghost" data-tab="t-env">Envío y teléfono</button><button class="ghost" data-tab="t-lnk">Grupos y enlaces</button><button class="ghost" data-tab="t-caja">Caja</button><button class="ghost" data-tab="t-cli">Clientes y promos</button><button class="ghost" data-tab="t-qr">Pago QR</button></div>
@@ -42,12 +42,13 @@ label.chk{display:inline-flex;gap:6px;align-items:center;margin:4px 10px 4px 0}.
 <script>
 var PW=sessionStorage.getItem("jh_pw")||"",$=function(i){return document.getElementById(i)};
 function esc(s){var d=document.createElement("div");d.textContent=s==null?"":s;return d.innerHTML}
-function api(p,o){o=o||{};o.headers=Object.assign({"x-admin-password":PW,"content-type":"application/json"},o.headers||{});return fetch("/api/admin/"+p,o)}
+function api(p,o){o=o||{};o.headers=Object.assign({"x-admin-password":encodeURIComponent(PW),"content-type":"application/json"},o.headers||{});return fetch("/api/admin/"+p,o)}
 var FLAVORS=["chocolate","naranja","moka","canela","chocolate-blanco","oreo","red-velvet","pink-velvet","arandanos","guayaba","caja-mix-10","caja-5-especiales","caja-panda-3"];
-async function login(){PW=$("pw").value||PW;var r=await api("login");
+async function login(){PW=($("pw").value||PW).trim();$("lerr").textContent="";var r;
+ try{r=await api("login")}catch(e){$("lerr").textContent="No se pudo conectar. Revisa tu internet e intenta otra vez.";return}
  if(r.status===503){$("lerr").textContent="El panel aún no tiene contraseña: configura ADMIN_PASSWORD en Netlify.";return}
- if(r.status===429){$("lerr").textContent="Demasiados intentos, espera unos minutos.";return}
- if(!r.ok){$("lerr").textContent="Contraseña incorrecta.";return}
+ if(r.status===429){$("lerr").textContent="Demasiados intentos desde esta red. Espera 10 minutos y vuelve a intentar.";return}
+ if(!r.ok){$("lerr").textContent="Contraseña incorrecta. Toca \"Ver\" para revisar cómo la escribiste (mayúsculas, espacios).";return}
  sessionStorage.setItem("jh_pw",PW);$("login").hidden=true;$("app").hidden=false;load();loadDefaults()}
 async function load(){
  var st=await (await api("stats")).json();
@@ -65,7 +66,7 @@ async function load(){
   '<div><b>Total Bs '+o.total+'</b> (envío Bs '+o.shipping+')</div>'+
   '<div class="row"><span class="tag">pago: '+(o.pay==="qr"?"QR":"efectivo")+'</span><label class="chk"><input type="checkbox" style="width:auto;min-height:0" data-paid="'+esc(o.code)+'"'+(o.paid?" checked":"")+'> Pagado</label>'+(o.customerEmail?'<span class="small">'+esc(o.customerEmail)+'</span>':"")+'</div>'+
   '<div class="row"><select data-code="'+esc(o.code)+'">'+["nuevo","confirmado","entregado","cancelado"].map(function(s){return '<option'+(s===o.status?" selected":"")+'>'+s+'</option>'}).join("")+'</select></div></div>'}).join(""):'<div class="card">Aún no hay pedidos.</div>'}
-$("go").onclick=login;$("pw").onkeydown=function(e){if(e.key==="Enter")login()};
+$("showpw").onchange=function(){$("pw").type=this.checked?"text":"password"};$("go").onclick=login;$("pw").onkeydown=function(e){if(e.key==="Enter")login()};
 $("reload").onclick=load;$("out").onclick=function(){sessionStorage.removeItem("jh_pw");location.reload()};
 $("payall").onclick=async function(){var os=(await (await api("orders")).json()).orders.filter(function(o){return !o.paid&&o.status!=="cancelado"});if(!os.length){alert("No hay pedidos pendientes de pago.");return}if(!confirm("Vas a marcar "+os.length+" pedidos como pagados. ¿Ya los cobraste todos?"))return;for(var i=0;i<os.length;i++){await api("orders",{method:"PATCH",body:JSON.stringify({code:os[i].code,paid:true})})}load()};
 $("orders").onchange=async function(e){var s=e.target;if(s.dataset.paid){await api("orders",{method:"PATCH",body:JSON.stringify({code:s.dataset.paid,paid:s.checked})});load();return}if(!s.dataset.code)return;await api("orders",{method:"PATCH",body:JSON.stringify({code:s.dataset.code,status:s.value})});load()};

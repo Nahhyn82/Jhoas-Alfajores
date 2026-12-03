@@ -6,7 +6,14 @@ const h = (s) => createHash("sha256").update(String(s)).digest();
 export function passwordOk(given) {
   const real = process.env.ADMIN_PASSWORD;
   if (!real || real.length < 8) return false;
-  return timingSafeEqual(h(given || ""), h(real));
+  const raw = String(given || "");
+  let dec = raw;
+  try { dec = decodeURIComponent(raw); } catch { /* no venia codificada */ }
+  // Acepta la contraseña tal cual, o con espacios sobrantes al inicio/final (muy comun al escribir en celular).
+  const cands = [...new Set([raw, dec, raw.trim(), dec.trim()])];
+  let ok = false;
+  for (const c of cands) if (timingSafeEqual(h(c), h(real))) ok = true;
+  return ok;
 }
 export function adminConfigured() {
   return !!process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.length >= 8;

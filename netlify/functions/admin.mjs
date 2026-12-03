@@ -21,7 +21,7 @@ const csvCell = (v) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s 
 
 export default async (req) => {
   if (!adminConfigured()) return json({ error: "admin_no_configurado" }, 503);
-  if ((await failedCount(req)) >= 15) return json({ error: "demasiados_intentos" }, 429);
+  if ((await failedCount(req)) >= 30) return json({ error: "demasiados_intentos" }, 429);
   if (!passwordOk(req.headers.get("x-admin-password"))) { await recordFail(req); return json({ error: "no_autorizado" }, 401); }
 
   const path = new URL(req.url).pathname.replace(/\/+$/, "");
