@@ -6,6 +6,7 @@ import { validateContent } from "../lib/content.mjs";
 import { createHash } from "node:crypto";
 import { handle as extra, syncOrderPayment } from "../lib/admin_extra.mjs";
 import { release } from "../lib/discount.mjs";
+import * as cash from "../lib/cash.mjs";
 
 const STATUSES = ["nuevo", "confirmado", "entregado", "cancelado"];
 
@@ -29,6 +30,22 @@ export default async (req) => {
     if (path.endsWith("/login")) return json({ ok: true });
 
     if (path.endsWith("/orders") && req.method === "GET") return json({ orders: await allOrders() });
+
+    // Reinicio total: borra TODOS los pedidos (para empezar de cero tras las pruebas).
+    if (path.endsWith("/orders") && req.method === "DELETE") {
+      const b = await readJson(req);
+      if (b.confirm !== "BORRAR") return json({ error: "falta_confirmacion" }, 400);
+      const db = await getDb("orders");
+      const orders = await allOrders();
+      let removed = 0;
+      for (const o of orders) {
+        if (o.discount > 0) await release(o.discountKeys);
+        await db.delete(o.code);
+        await cash.removeMovement("ord-" + o.code).catch(() => {});
+        removed++;
+      }
+      return json({ ok: true, removed });
+    }
 
     if (path.endsWith("/orders") && req.method === "PATCH") {
       const b = await readJson(req);

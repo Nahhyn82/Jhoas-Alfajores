@@ -23,6 +23,7 @@ r = await orders(new Request("http://x/api/orders")); ok(r.status === 405, "GET 
 r = await admin(post("/api/admin/orders", null, {}, "GET")); ok(r.status === 401, "admin sin contraseña = 401");
 r = await admin(post("/api/admin/orders", null, { "x-admin-password": "mala" }, "GET")); ok(r.status === 401, "contraseña mala = 401");
 r = await admin(post("/api/admin/orders", null, A, "GET")); j = await r.json(); ok(j.orders.length === 2, "admin lista 2 pedidos");
+r = await admin(post("/api/admin/orders", {}, A, "DELETE")); ok(r.status === 400, "borrar todo exige confirmación");
 ok(!j.orders.some((o) => o.name.includes("<")), "se limpian < > del nombre");
 r = await admin(post("/api/admin/orders", { code: "JH-ABC234", status: "entregado" }, A, "PATCH")); ok(r.status === 200, "cambiar estado");
 r = await admin(post("/api/admin/stats", null, A, "GET")); j = await r.json(); ok(j.orders === 2 && j.revenue === 257 + 24, "estadísticas: 2 pedidos, Bs 281");
@@ -121,4 +122,6 @@ delete process.env.ADMIN_PASSWORD; r = await admin(post("/api/admin/orders", nul
 process.env.ADMIN_PASSWORD = "clave-de-prueba-1";
 let last; for (let i = 0; i < 12; i++) last = await orders(post("/api/orders", { items: [{ key: "chocolate|u", qty: 1 }], mode: "pickup", name: "r" }, { "x-forwarded-for": "9.9.9.9" }));
 ok(last.status === 429, "límite de pedidos por IP (429)");
+r = await admin(post("/api/admin/orders", { confirm: "BORRAR" }, A, "DELETE")); j = await r.json(); ok(r.status === 200 && j.removed > 0, "reinicio borra los pedidos");
+r = await admin(post("/api/admin/stats", null, A, "GET")); j = await r.json(); ok(j.orders === 0 && j.sold === 0, "tras reiniciar, estadísticas en 0");
 console.log(fail ? fail + " FALLAS" : "TODO OK"); process.exit(fail ? 1 : 0);
