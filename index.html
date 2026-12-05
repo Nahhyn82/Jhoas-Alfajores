@@ -485,10 +485,10 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 2
       </label>
     </fieldset>
 
-    <fieldset id="f-pay" hidden>
+    <fieldset id="f-pay">
       <legend>Cómo pagas</legend>
       <div class="seg"><label><input type="radio" name="pay" value="efectivo" checked> Efectivo</label><label><input type="radio" name="pay" value="qr"> QR</label></div>
-      <div id="qrbox" hidden><img id="qrimg" alt="Código QR para pagar" width="240" height="240"><p class="hint" id="qrnote"></p><p class="hint">Paga el total con este QR y envíanos el comprobante por WhatsApp. Confirmamos tu pedido al verlo.</p></div>
+      <div id="qrbox" hidden><img id="qrimg" src="img/qr-pago.png" alt="Código QR para pagar" width="240" height="240"><p class="hint" id="qrnote"></p><p class="hint">Paga el total con este QR y envíanos el comprobante por WhatsApp. Confirmamos tu pedido al verlo.</p></div>
     </fieldset>
 
     <p class="hint" id="disc-banner" hidden></p>
@@ -587,9 +587,9 @@ function applyContent(c){
     $("comunidad").hidden = ls.length === 0;
   }
   var qr = c.payment && c.payment.qrImage;
-  $("f-pay").hidden = !qr;
-  if(qr){ $("qrimg").src = "/api/img/" + qr; $("qrnote").textContent = c.payment.note || ""; }
-  else { var ef = document.querySelector('input[name="pay"][value="efectivo"]'); if(ef) ef.checked = true; }
+  $("f-pay").hidden = false;
+  $("qrimg").src = qr ? "/api/img/" + qr : "img/qr-pago.png";
+  $("qrnote").textContent = (c.payment && c.payment.note) || "";
   syncQr();
   if(c.phone){
     WA_NUMBER = c.phone;

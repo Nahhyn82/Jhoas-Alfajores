@@ -48,7 +48,7 @@ export default async (req) => {
     let code = CODE.test(String(b.code || "")) ? b.code : newCode();
     for (let i = 0; i < 5 && (await db.get(code)); i++) code = newCode();
 
-    const qrOn = !!(content.payment && content.payment.qrImage);
+    const qrOn = true; // siempre hay QR: el predeterminado (img/qr-pago.png) o el que suba la dueña
     const pay = b.pay === "qr" && qrOn ? "qr" : "efectivo";
     let cust = null; try { cust = await currentCustomer(req); } catch { /* sin sesión */ }
     // 10 % en la primera compra (con o sin cuenta), sobre los productos y no el envío.

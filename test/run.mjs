@@ -83,7 +83,7 @@ ok((await el(d1)) === false && (await el(d2)) === true, "otro dispositivo sí es
 r = await admin(post("/api/admin/orders", { code: gcode, status: "cancelado" }, A, "PATCH")); ok((await el(d1)) === true, "cancelar devuelve el descuento al invitado");
 r = await admin(post("/api/admin/orders", { code: ordCode, status: "nuevo" }, A, "PATCH"));
 r = await admin(post("/api/admin/orders", null, A, "GET")); j = await r.json(); const o1 = j.orders.find((o) => o.code === ordCode);
-ok(o1.customerEmail === "ana@gmail.com" && o1.pay === "efectivo", "pedido ligado a la cuenta; QR cae a efectivo si no hay QR configurado");
+ok(o1.customerEmail === "ana@gmail.com" && o1.pay === "qr", "pedido ligado a la cuenta; el QR predeterminado ya esta disponible");
 r = await admin(post("/api/admin/content", { payment: { qrImage: k, note: "Banco X" } }, A, "PUT")); ok(r.status === 200, "configurar QR de pago");
 r = await orders(post("/api/orders", { items: [{ key: "chocolate|u", qty: 2 }], mode: "pickup", name: "Ana", pay: "qr" }, { "x-forwarded-for": "8.8.8.2" })); j = await r.json(); const qrCode = j.code;
 r = await admin(post("/api/admin/orders", null, A, "GET")); j = await r.json(); ok(j.orders.find((o) => o.code === qrCode).pay === "qr", "pedido pagado por QR");
@@ -95,7 +95,7 @@ r = await admin(post("/api/admin/orders", { code: qrCode, paid: true }, A, "PATC
 r = await admin(post("/api/admin/orders", { code: ordCode, paid: true }, A, "PATCH"));
 r = await admin(post("/api/admin/cash/movement", { type: "egreso", method: "efectivo", amount: 15, concept: "bolsas" }, A)); ok(r.status === 200, "registrar gasto");
 r = await admin(post("/api/admin/cash", null, A, "GET")); j = await r.json();
-ok(j.open && j.summary.ingresos.qr === 16 && j.summary.ingresos.efectivo === 7 + 20 && j.summary.expectedCash === 100 + 27 - 15, "caja: QR 16, efectivo 27, esperado en caja 112");
+ok(j.open && j.summary.ingresos.qr === 16 + 7 && j.summary.ingresos.efectivo === 20 && j.summary.expectedCash === 100 + 20 - 15, "caja: QR 23, efectivo 20, esperado en caja 105");
 r = await admin(post("/api/admin/orders", { code: ordCode, paid: false }, A, "PATCH")); r = await admin(post("/api/admin/cash", null, A, "GET")); j = await r.json(); ok(j.summary.ingresos.efectivo === 20, "desmarcar pago quita el ingreso");
 r = await admin(post("/api/admin/cash/close", { counted: 105, note: "ok" }, A)); j = await r.json(); ok(j.shift.closing.expected === 105 && j.shift.closing.diff === 0, "cierre: esperado 105, diferencia 0");
 r = await admin(post("/api/admin/cash", null, A, "GET")); j = await r.json(); ok(!j.open && j.history.length === 1, "turno cerrado va al historial");
