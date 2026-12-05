@@ -602,7 +602,7 @@ function applyContent(c){
   save(); render();
 }
 /* ---- Backend (Netlify Functions). Si falla, la página sigue funcionando por WhatsApp. ---- */
-var orderCode = null, GCID = "", me = null, FPCT = 0, ELIG = false;
+var orderCode = null, GCID = "", me = null, FPCT = 0, ELIG = false, MINDEL = 50;
 function deviceId(){ try{ var d = localStorage.getItem("jhoas-did"); if(!d || !/^[a-f0-9]{32}$/.test(d)){ var b = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(b); d = Array.prototype.map.call(b, function(x){ return ("0" + x.toString(16)).slice(-2); }).join(""); localStorage.setItem("jhoas-did", d); } return d; }catch(e){ return ""; } }
 function loadElig(){ fetch("/api/eligibility?d=" + deviceId(), { credentials: "same-origin" }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if(j){ ELIG = !!j.eligible; if(j.pct) FPCT = j.pct; render(); } }).catch(function(){}); }
 function syncQr(){ $("qrbox").hidden = !($("f-pay").hidden === false && payMethod() === "qr"); }
@@ -656,6 +656,7 @@ function newCode(){ var A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = "JH-", b = n
 function applyCatalog(c){
   applyContent(c && c.content);
   if(c && c.firstPurchasePct) FPCT = c.firstPurchasePct;
+  if(c && c.minDelivery) MINDEL = c.minDelivery;
   loadElig();
   if(c && c.googleClientId){ GCID = c.googleClientId; $("acct-btn").hidden = false; loadMe(); }
   var out = (c && c.soldOut) || [];
@@ -723,7 +724,7 @@ function render(){
   $("t-total").textContent = sh === null ? money(sub - dsc) + " + envío" : money(sub - dsc + sh);
   $("f-delivery").hidden = mode() !== "delivery";
   $("mode-hint").textContent = mode() === "delivery"
-    ? "Entregamos solo en La Paz y El Alto. La tarifa depende de tu zona."
+    ? "Entregamos solo en La Paz y El Alto, desde " + money(MINDEL) + " en productos. La tarifa depende de tu zona." + (subtotal() < MINDEL && count() > 0 ? " Te faltan " + money(MINDEL - subtotal()) + " para pedir con rider, o elige Recojo." : "")
     : "Coordinamos el punto y la hora de recojo por WhatsApp.";
   updateLink();
 }
@@ -744,6 +745,7 @@ function problems(){
   if(count() === 0) return "Agrega al menos un alfajor al carrito.";
   if(!$("cname").value.trim()) return "Escribe tu nombre.";
   if(mode() === "delivery"){
+    if(subtotal() < MINDEL) return "El envío con rider es desde " + money(MINDEL) + " en productos. Te faltan " + money(MINDEL - subtotal()) + ", o elige Recojo.";
     if(!$("zone").value) return "Elige tu ciudad y zona para calcular el envío.";
     if(!$("addr").value.trim()) return "Escribe tu dirección.";
   }

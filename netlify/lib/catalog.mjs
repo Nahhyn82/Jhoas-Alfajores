@@ -30,6 +30,7 @@ export const ZONES = {
     "Río Seco": 20, "Villa Adela": 20, "Rosas Pampa": 22, "Santiago II": 22, Senkata: 25
   }
 };
+export const MIN_DELIVERY = 50; // el envio con rider es desde Bs 50 en productos (antes del descuento)
 export const FIRST_PURCHASE_PCT = 10; // % de descuento en la primera compra (solo con cuenta)
 export const MAX_QTY_PER_LINE = 50;
 export const MAX_LINES = 20;

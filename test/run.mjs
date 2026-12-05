@@ -46,8 +46,9 @@ r = await admin(post("/api/admin/content", { prices: { "chocolate|u": -3 } }, A,
 r = await admin(post("/api/admin/content", { phone: "abc" }, A, "PUT")); ok(r.status === 400, "teléfono inválido rechazado");
 await admin(post("/api/admin/content", { prices: { "chocolate|u": 8 }, names: { chocolate: "Choco Max" }, texts: { "hero-lead": "Hola" }, images: { "img/chocolate-1.jpg": k }, zones: { "La Paz": { Centro: 5 } }, phone: "59170000000" }, A, "PUT"));
 r = await catalog(); j = await r.json(); ok(j.prices["chocolate|u"] === 8 && j.content.texts["hero-lead"] === "Hola" && j.zones["La Paz"].Centro === 5, "catálogo público trae el contenido editado");
-r = await orders(post("/api/orders", { items: [{ key: "chocolate|u", qty: 2 }], mode: "delivery", city: "La Paz", zone: "Centro", address: "a", name: "z" }, { "x-forwarded-for": "5.5.5.5" })); j = await r.json();
-ok(j.total === 8 * 2 + 5, "el pedido usa los precios y envío nuevos (21)");
+r = await orders(post("/api/orders", { items: [{ key: "chocolate|p", qty: 1 }, { key: "chocolate|u", qty: 2 }], mode: "delivery", city: "La Paz", zone: "Centro", address: "a", name: "z" }, { "x-forwarded-for": "5.5.5.5" })); j = await r.json();
+ok(j.total === 77 + 8 * 2 + 5, "el pedido usa los precios y envío nuevos (98)");
+r = await orders(post("/api/orders", { items: [{ key: "chocolate|u", qty: 2 }], mode: "delivery", city: "La Paz", zone: "Centro", address: "a", name: "z" }, { "x-forwarded-for": "5.5.5.7" })); ok(r.status === 400, "delivery bajo Bs 50 rechazado");
 r = await orders(post("/api/orders", { items: [{ key: "chocolate|u", qty: 1 }], mode: "delivery", city: "La Paz", zone: "Sopocachi", address: "a", name: "z" }, { "x-forwarded-for": "5.5.5.6" })); ok(r.status === 400, "zona que ya no existe es rechazada");
 r = await admin(post("/api/admin/content", { links: [{ label: "Grupo", url: "javascript:alert(1)" }] }, A, "PUT")); ok(r.status === 400, "enlace javascript: rechazado");
 r = await admin(post("/api/admin/content", { links: [{ label: "Grupo clientes", url: "https://chat.whatsapp.com/abc" }] }, A, "PUT")); j = await r.json(); ok(r.status === 200 && j.content.links.length === 1, "enlace de grupo guardado");

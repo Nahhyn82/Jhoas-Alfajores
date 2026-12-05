@@ -1,7 +1,7 @@
 import { json, readJson, clean } from "../lib/http.mjs";
 import { getDb } from "../lib/store.mjs";
 import { hit } from "../lib/auth.mjs";
-import { MAX_QTY_PER_LINE, MAX_LINES, FIRST_PURCHASE_PCT } from "../lib/catalog.mjs";
+import { MAX_QTY_PER_LINE, MAX_LINES, FIRST_PURCHASE_PCT, MIN_DELIVERY } from "../lib/catalog.mjs";
 import { effective } from "../lib/content.mjs";
 import { currentCustomer } from "../lib/session.mjs";
 import { keysFor, eligible, consume } from "../lib/discount.mjs";
@@ -35,6 +35,7 @@ export default async (req) => {
     const mode = b.mode === "pickup" ? "pickup" : "delivery";
     let city = "", zone = "", address = "", shipping = 0;
     if (mode === "delivery") {
+      if (subtotal < MIN_DELIVERY) return json({ error: "delivery_minimo", min: MIN_DELIVERY }, 400);
       city = clean(b.city, 20); zone = clean(b.zone, 40);
       if (!(ZONES[city] && zone in ZONES[city])) return json({ error: "zona_invalida" }, 400);
       shipping = ZONES[city][zone];
